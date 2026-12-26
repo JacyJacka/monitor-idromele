@@ -11,7 +11,7 @@ Il progetto è anche un esercizio pratico per imparare a usare agenti e skill ne
 - **Prodotto**: idromele, di solito semi-dolce o dolce (ricetta di riferimento: `ricette/idromele_fragola.md`).
 - **Strumenti**: densimetro digitale iSpindel (non ancora disponibile); in futuro anche altri densimetri digitali.
 - **Notifiche**: Telegram.
-- **Dove gira**: Raspberry Pi.
+- **Dove gira**: Raspberry Pi a 64 bit (modello da indicare), con una penna USB per i dati.
 - **Strategia**: sviluppare subito il software usando un simulatore al posto del sensore; quando arriva l'hardware si sostituisce solo la sorgente dei dati.
 
 ## Metodo di lavoro
@@ -35,7 +35,7 @@ Il progetto è anche un esercizio pratico per imparare a usare agenti e skill ne
 | 5 | Notificatore Telegram | Bot bidirezionale: messaggi, grafico di fine fermentazione, ricezione dei comandi; modalità di prova senza invio | ⬜ |
 | 6 | Gestore cotte | Avvio, modifica e chiusura delle cotte e collegamento degli strumenti tramite i comandi del bot | ⬜ |
 | 7 | Test | Ogni scenario produce l'avviso giusto, nessun falso allarme. Compresi: due cotte insieme, due densimetri nella stessa cotta, strumento spostato, strumento senza temperatura o batteria, messaggio anomalo senza gravità | ⬜ |
-| 8 | Installazione su Raspberry Pi | Docker Compose con broker e servizi, avvio automatico | ⬜ |
+| 8 | Installazione su Raspberry Pi | Docker Compose con broker e servizi, avvio automatico, database su penna USB e copia di sicurezza giornaliera | ⬜ |
 | 9 | Arrivo dell'hardware | Costruzione e calibrazione dell'iSpindel, collegamento al posto del simulatore | ⬜ |
 | — | Extra | Pagina con il grafico della fermentazione; inserimento manuale delle misure in secondaria | ⬜ |
 

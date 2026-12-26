@@ -46,15 +46,16 @@ Perché non "pendenza compatibile con zero": con centinaia di letture l'errore d
 ### Avvio della fermentazione
 
 - La partenza può richiedere da poche ore a circa due giorni.
-- Avviso **"fermentazione partita"** quando la gravità inizia a scendere in modo deciso.
-- Avviso **"fermentazione non ancora partita"** se dopo **72 ore** dall'inizio della cotta non si osserva alcun calo.
+- Avviso **"fermentazione partita"** quando la gravità scende di almeno **0,003** rispetto al valore iniziale, confermato in **due controlli consecutivi** con letture nuove. Valore provvisorio, da tarare con il simulatore.
+- Avviso **"fermentazione non ancora partita"** se dopo **72 ore** dall'inizio della cotta quel calo non è stato raggiunto.
+- Se lo strumento di riferimento cambia prima della partenza, il valore iniziale si ricalcola dalle letture del nuovo strumento.
 
 ## Elenco degli avvisi
 
 | Avviso | Quando scatta |
 |--------|---------------|
-| Fermentazione partita | La gravità inizia a scendere |
-| Fermentazione non partita | Nessun calo dopo 72 ore dall'inizio della cotta |
+| Fermentazione partita | Calo di almeno 0,003 rispetto al valore iniziale, per due controlli consecutivi |
+| Fermentazione non partita | Calo di 0,003 non raggiunto dopo 72 ore dall'inizio della cotta |
 | Fermentazione molto vigorosa | Calo di gravità molto rapido (rischio schiuma/tracimazione) |
 | Promemoria frutta | Giorno 18, se la fermentazione non è ancora finita |
 | Fermentazione finita | Intervallo di confidenza della pendenza entro ±0,001 / 7 giorni, per due controlli consecutivi; confronto informativo con la FG attesa |
@@ -69,6 +70,7 @@ Tutte le soglie sono modificabili da configurazione, anche per singola cotta; qu
 
 ## Da definire nelle fasi successive
 
+- **Partenza della fermentazione**: confermare con il simulatore la soglia di 0,003 e scegliere come calcolare il valore iniziale. All'inizio la gravità può anche salire, perché il miele finisce di sciogliersi e la frutta cede zucchero (fase 2/4).
 - **Soglia "molto vigorosa"**: velocità di calo da tarare con il simulatore (fase 2/4).
 - **Soglia batteria**: valore di tensione da fissare in base alla batteria dell'iSpindel (fase 1/8).
 - **Strumento che invia solo letture non valide**: oggi non produce avvisi, perché le letture arrivano ma l'analisi le ignora. Decidere se aggiungerne uno (fase 4).

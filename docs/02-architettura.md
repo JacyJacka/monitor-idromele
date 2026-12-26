@@ -14,7 +14,8 @@ Stato: ✅ chiusa (aggiornata il 26 dicembre 2026: strumenti diversi e più cott
 | Cotte | Più cotte attive in contemporanea, ognuna con uno o più strumenti collegati |
 | Archivio | Database SQLite condiviso, in cui ogni servizio scrive solo le sue tabelle: letture (ricevitore), cotte e collegamenti (gestore cotte), avvisi inviati (analizzatore) |
 | Contratto comune | Libreria condivisa `comune` con i formati di letture, avvisi e comandi |
-| Esecuzione su Raspberry Pi | Docker Compose: un container per servizio, broker incluso |
+| Esecuzione su Raspberry Pi | Docker Compose: un container per servizio, broker incluso. Serve un sistema operativo a 64 bit |
+| Dischi e copie di sicurezza | Sistema sulla scheda SD, database su una penna USB, copia giornaliera del database sulla scheda SD |
 | Configurazione | File TOML locale escluso da git; nel repository solo un file di esempio |
 | Versione di Python | 3.13, uguale sul PC di sviluppo e nei container |
 | Dipendenze | uv, sia sul PC sia nei `Dockerfile` dei servizi; un unico workspace uv con la libreria `comune` condivisa |
@@ -164,6 +165,24 @@ monitor-idromele/
 ├── docs/
 └── ricette/
 ```
+
+## Raspberry Pi, dischi e copie di sicurezza
+
+**Modello**: da indicare. Requisito: processore e sistema operativo a **64 bit** (Raspberry Pi 3 o successivi).
+
+| Disco | Contenuto |
+|-------|-----------|
+| Scheda SD | Sistema operativo, Docker e copie di sicurezza del database |
+| Penna USB | Database in uso |
+
+- **Perché due dischi**: schede SD e penne USB si possono rovinare entrambe. Con il database su una e la copia sull'altra, un guasto non fa perdere lo storico delle cotte.
+- **Copia di sicurezza**: automatica, una volta al giorno, conservando le ultime 30 (valori configurabili). Si fa con la funzione di backup di SQLite e non copiando il file, che potrebbe essere in fase di scrittura.
+- **Formato della penna**: ext4, il formato nativo di Linux.
+- **Se la penna non è collegata** all'avvio, i servizi non devono creare un database vuoto altrove: si fermano e segnalano l'errore.
+
+**Spazio necessario**: con una lettura ogni 30 minuti, **meno di 10 MB all'anno** per ogni strumento sempre acceso (circa 6,5 MB in una prova con dati simulati, messaggio originale compreso). Una penna da **32 GB** è quindi molto più che sufficiente.
+
+I dettagli si definiscono nella fase 8.
 
 ## Note tecniche
 
