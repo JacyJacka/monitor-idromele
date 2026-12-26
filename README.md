@@ -8,4 +8,10 @@ Il progetto è in fase di pianificazione. Il software verrà sviluppato prima co
 
 - `docs/00-pianificazione.md` — piano generale, metodo di lavoro e stato delle fasi
 - `docs/01-fase0-regole.md` — regole di fermentazione e avvisi
+- `docs/02-architettura.md` — servizi, strumenti e cotte, Raspberry Pi
+- `docs/03-fase1-formato-dati.md` — letture, avvisi e comandi
+- `docs/04-implementazione.md` — librerie, tabelle, sicurezza e guasti
+- `docs/05-configurazione.md` — contenuto di `config.toml`
+- `docs/06-diagnosi.md` — come capire se qualcosa non va
+- `docs/07-test.md` — test, scenari e taratura delle soglie
 - `ricette/` — ricette di riferimento

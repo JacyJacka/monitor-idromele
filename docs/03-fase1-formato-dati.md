@@ -29,6 +29,24 @@ Il simulatore invia lo stesso identico formato, allo stesso indirizzo.
 
 **Proposta di indirizzo**: `POST http://<raspberry>:8080/ispindel`
 
+### Dal messaggio dell'iSpindel alla lettura comune
+
+| Campo iSpindel | Campo della lettura | Conversione |
+|----------------|---------------------|-------------|
+| `ID` | `strumento` | testo, preceduto dal tipo: `ispindel-2E6753` |
+| `name` | `nome` | nessuna |
+| `token` | — | si controlla e si scarta, non viene mai salvato |
+| `interval` | `intervallo` | nessuna (secondi) |
+| `temperature` | `temperatura` | in °C, secondo `temp_units` |
+| `temp_units` | — | serve solo a convertire la temperatura |
+| `gravity` | `gravita` | nessuna: il sensore va configurato in SG |
+| `angle` | `angolo` | nessuna (gradi) |
+| `battery` | `batteria` | nessuna (volt) |
+| `RSSI` | `rssi` | nessuna (dBm) |
+| — | `tipo` | `ispindel`, dall'indirizzo che ha ricevuto il messaggio |
+| — | `istante` | ora di arrivo, in UTC |
+| tutto il messaggio | `originale` | senza `token` |
+
 **Altri tipi di strumento**: ognuno avrà il suo indirizzo (`/<tipo>`) e il suo formato, descritto qui quando lo strumento sarà disponibile. Per ora si realizza solo l'iSpindel.
 
 ## 2. Lettura (formato interno)
@@ -40,7 +58,7 @@ Il ricevitore trasforma il messaggio di ogni strumento in una **lettura**, ugual
 | `strumento` | sì | `ispindel-2E6753` | identificativo stabile, `<tipo>-<ID>`: dice chi ha inviato la lettura anche se due strumenti hanno lo stesso nome |
 | `tipo` | sì | `ispindel` | tipo di strumento, noto dall'indirizzo che ha ricevuto il messaggio |
 | `nome` | no | `fermentatore1` | etichetta leggibile (`name` dell'iSpindel) |
-| `istante` | sì | `2026-11-05T00:10:00+01:00` | assegnato dal ricevitore all'arrivo: l'iSpindel non ha un orologio |
+| `istante` | sì | `2026-11-04T23:10:00Z` | in UTC, assegnato dal ricevitore all'arrivo: l'iSpindel non ha un orologio |
 | `gravita` | sì | `1.0452` | gravità specifica (SG), non gradi Plato |
 | `temperatura` | no | `20.5` | in °C |
 | `angolo` | no | `52.34` | inclinazione grezza in gradi, salvata sempre se disponibile, per poter ricalcolare la gravità dopo una nuova calibrazione |
@@ -74,10 +92,11 @@ L'analizzatore pubblica su `idromele/avvisi` un JSON con i soli **dati**; il tes
 
 ```json
 {
+  "id": "9f1c2e7a-fine-fragola-2027",
   "tipo": "fermentazione_finita",
   "cotta": "fragola-2027",
   "strumento": "ispindel-2E6753",
-  "istante": "2027-07-20T09:15:00+02:00",
+  "istante": "2027-07-20T07:15:00Z",
   "livello": "info",
   "dati": {
     "gravita": 1.0021,
@@ -86,9 +105,9 @@ L'analizzatore pubblica su `idromele/avvisi` un JSON con i soli **dati**; il tes
     "og": 1.100,
     "fonte_og": "manuale",
     "abv": 13.9,
-    "serie": [["2027-06-26T10:00:00+02:00", 1.0998], ["..."]],
+    "serie": [["2027-06-26T08:00:00Z", 1.0998], ["..."]],
     "regressione": {
-      "inizio": "2027-07-13T09:00:00+02:00",
+      "inizio": "2027-07-13T07:00:00Z",
       "pendenza_7g": 0.0002,
       "intervallo_confidenza_7g": [-0.0004, 0.0008],
       "intercetta": 1.0023
@@ -97,6 +116,8 @@ L'analizzatore pubblica su `idromele/avvisi` un JSON con i soli **dati**; il tes
 }
 ```
 
+- `id` identifica l'avviso: resta uguale se viene ritentato, così il notificatore ignora i doppioni.
+- Gli orari sono in UTC; il notificatore li mostra nell'ora italiana (vedi `04-implementazione.md`).
 - `strumento` è facoltativo: indica lo strumento a cui si riferisce l'avviso, e manca quando l'avviso riguarda solo la cotta (es. `promemoria_frutta`).
 - `cotta` è vuota (`null`) quando lo strumento non è collegato a nessuna cotta (`cotta_non_registrata`).
 
@@ -125,6 +146,8 @@ L'analizzatore pubblica su `idromele/avvisi` un JSON con i soli **dati**; il tes
 | `strumento_muto` | attenzione |
 | `batteria_scarica` | attenzione |
 
+Gli **avvisi tecnici** (es. `servizio_fermo`, `buco_letture`), che riguardano il sistema e non la fermentazione, sono elencati in `06-diagnosi.md` e usano lo stesso formato.
+
 `cotta_non_registrata` scatta, separatamente per ogni strumento, quando arrivano letture da uno strumento **non collegato a una cotta attiva**, tipicamente subito dopo averlo messo nel mosto. Si ripete ogni **6 ore**, **solo di giorno** (predefinito: dalle 8:00 alle 22:00), finché lo strumento non viene collegato: un promemoria che cadrebbe di notte viene rimandato alle 8:00. Intervallo e fascia oraria sono configurabili. Il **primo** avviso invece parte subito, a qualsiasi ora: arriva quando l'utente ha appena messo lo strumento nel mosto, quindi è sveglio e accanto al fermentatore. Le letture nel frattempo vengono salvate e, alla registrazione, si recuperano secondo le regole di "Strumenti e cotte" in `02-architettura.md`.
 
 ### Conferme del gestore cotte
@@ -147,12 +170,13 @@ Gli avvisi si pubblicano con **QoS 1** ("almeno una volta"), così non vanno per
 
 ## 4. Comando
 
-Il notificatore riceve i messaggi dell'utente dal bot e li ripubblica su `idromele/comandi`, senza interpretarli. Il gestore cotte li interpreta.
+Il notificatore riceve i messaggi dell'utente dal bot e li ripubblica su `idromele/comandi`, senza interpretarli. Il gestore cotte li interpreta. Unica eccezione è `/diagnosi`, a cui risponde direttamente il notificatore (vedi `06-diagnosi.md`).
 
 ```json
 {
+  "id": "telegram-184467",
   "testo": "/nuovacotta fragola-2027 og=1.100 fg=1.004 strumento=fermentatore1",
-  "istante": "2027-06-26T10:05:00+02:00",
+  "istante": "2027-06-26T08:05:00Z",
   "origine": "telegram"
 }
 ```
@@ -169,6 +193,7 @@ Comandi previsti (proposta, da dettagliare nella fase del gestore cotte):
 | `/collega <strumento> <cotta>` | Collega uno strumento a una cotta attiva; se era collegato a un'altra, lo sposta |
 | `/scollega <strumento>` | Scollega uno strumento dalla sua cotta |
 | `/riferimento <strumento>` | Lo rende il riferimento per la gravità della cotta a cui è collegato |
+| `/diagnosi` | Stato dei servizi, letture recenti, copie di sicurezza e spazio libero |
 
 - **Nome della cotta** in `/modifica` e `/fine`: facoltativo se c'è una sola cotta attiva. Altrimenti il gestore cotte risponde con `comando_non_valido` e l'elenco delle cotte tra cui scegliere, senza modificare nulla.
 - **Strumento**: si può indicare con l'identificativo (`ispindel-2E6753`) oppure con il `nome` (`fermentatore1`), se è unico.

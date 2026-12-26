@@ -74,5 +74,6 @@ Tutte le soglie sono modificabili da configurazione, anche per singola cotta; qu
 - **Soglia "molto vigorosa"**: velocità di calo da tarare con il simulatore (fase 2/4).
 - **Soglia batteria**: valore di tensione da fissare in base alla batteria dell'iSpindel (fase 1/8).
 - **Strumento che invia solo letture non valide**: oggi non produce avvisi, perché le letture arrivano ma l'analisi le ignora. Decidere se aggiungerne uno (fase 4).
+- **Dati minimi nella finestra**: quante ore di letture servono per dichiarare la fine, se nei 7 giorni ci sono buchi (fase 4, vedi `07-test.md`).
 - **Finestra di analisi**: confrontare con il simulatore 7 giorni e 3,5 giorni (soglia equivalente ±0,0005), per scegliere in base ai dati.
 - **Fermentatore**: da acquistare, preferibilmente in vetro, 10-15 litri, con apertura abbastanza larga per l'iSpindel.

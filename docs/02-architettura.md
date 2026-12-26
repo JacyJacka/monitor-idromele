@@ -58,7 +58,7 @@ La lettura dice **chi** ha misurato, **cosa** e **quando**, ma non a quale cotta
 |-------|---------|------|
 | `strumento` | `ispindel-2E6753` | identificativo dello strumento |
 | `cotta` | `fragola-2027` | cotta a cui è collegato |
-| `inizio` | `2027-06-26T10:00:00+02:00` | da quando le letture appartengono alla cotta |
+| `inizio` | `2027-06-26T08:00:00Z` | in UTC: da quando le letture appartengono alla cotta |
 | `fine` | vuoto | vuoto finché il collegamento è attivo |
 | `riferimento` | sì | se la gravità di questo strumento è quella usata per l'analisi |
 
@@ -119,7 +119,8 @@ Gli altri servizi non cambiano.
 ### notificatore
 - È l'**unico servizio che parla con Telegram**: un bot può ricevere i messaggi in un solo programma alla volta.
 - È iscritto a `idromele/avvisi`: formatta i messaggi e li invia; a fine fermentazione disegna il grafico (matplotlib) e lo invia con il messaggio, ripiegando sul solo testo se il disegno fallisce.
-- Riceve i comandi dell'utente dal bot e li ripubblica su `idromele/comandi`, senza interpretarli.
+- Riceve i comandi dell'utente dal bot e li ripubblica su `idromele/comandi`, senza interpretarli. Unica eccezione è `/diagnosi`, a cui risponde da solo.
+- Controlla lo stato degli altri servizi e segnala quelli fermi (vedi `06-diagnosi.md`).
 - Accetta comandi **solo dalla chat autorizzata**, configurata in `config.toml`.
 - Ha una modalità di prova che stampa i messaggi invece di inviarli.
 
@@ -128,6 +129,11 @@ Gli altri servizi non cambiano.
 - È l'unico servizio che scrive nel database le cotte e i collegamenti, nelle sue tabelle.
 - Risponde ai comandi pubblicando conferme ed errori su `idromele/avvisi`, così arrivano all'utente tramite il notificatore.
 - In futuro la dashboard potrà gestire le cotte pubblicando gli stessi comandi.
+
+### manutenzione
+- Ogni giorno fa la copia di sicurezza del database ed elimina quelle troppo vecchie.
+- Controlla lo spazio libero sulla penna USB e sulla scheda SD.
+- Se qualcosa non va, pubblica un avviso tecnico su `idromele/avvisi`.
 
 ### dashboard (più avanti)
 - Pagina con il grafico della fermentazione.
@@ -144,10 +150,11 @@ Gli altri servizi non cambiano.
 | Argomento | Chi pubblica | Chi legge | Contenuto |
 |-----------|--------------|-----------|-----------|
 | `idromele/letture` | ricevitore | dashboard (futura), chiunque interessato | Una lettura salvata, in formato JSON |
-| `idromele/avvisi` | analizzatore, gestore cotte | notificatore | Un avviso o una conferma in formato JSON |
+| `idromele/avvisi` | analizzatore, gestore cotte, manutenzione | notificatore | Un avviso o una conferma in formato JSON |
 | `idromele/comandi` | notificatore (in futuro anche dashboard) | gestore cotte | Un comando dell'utente in formato JSON |
+| `idromele/stato/<servizio>` | ogni servizio, tranne il simulatore | notificatore | Lo stato di salute del servizio, ogni minuto |
 
-I formati dei messaggi sono definiti in `03-fase1-formato-dati.md`.
+I formati dei messaggi sono definiti in `03-fase1-formato-dati.md`, quello dello stato in `06-diagnosi.md`.
 
 ## Struttura del repository (proposta)
 
@@ -159,7 +166,8 @@ monitor-idromele/
 │   ├── ricevitore/
 │   ├── analizzatore/
 │   ├── notificatore/
-│   └── gestore_cotte/
+│   ├── gestore_cotte/
+│   └── manutenzione/
 ├── docker-compose.yml   ← avvia broker e servizi
 ├── config.esempio.toml  ← configurazione di esempio, senza dati sensibili
 ├── docs/
@@ -176,13 +184,20 @@ monitor-idromele/
 | Penna USB | Database in uso |
 
 - **Perché due dischi**: schede SD e penne USB si possono rovinare entrambe. Con il database su una e la copia sull'altra, un guasto non fa perdere lo storico delle cotte.
-- **Copia di sicurezza**: automatica, una volta al giorno, conservando le ultime 30 (valori configurabili). Si fa con la funzione di backup di SQLite e non copiando il file, che potrebbe essere in fase di scrittura.
+- **Copia di sicurezza**: automatica, fatta dal servizio `manutenzione`, una volta al giorno, conservando le ultime 30 (valori configurabili). Si fa con la funzione di backup di SQLite e non copiando il file, che potrebbe essere in fase di scrittura.
 - **Formato della penna**: ext4, il formato nativo di Linux.
 - **Se la penna non è collegata** all'avvio, i servizi non devono creare un database vuoto altrove: si fermano e segnalano l'errore.
 
 **Spazio necessario**: con una lettura ogni 30 minuti, **meno di 10 MB all'anno** per ogni strumento sempre acceso (circa 6,5 MB in una prova con dati simulati, messaggio originale compreso). Una penna da **32 GB** è quindi molto più che sufficiente.
 
 I dettagli si definiscono nella fase 8.
+
+## Documenti collegati
+
+- `04-implementazione.md`: librerie, tabelle, sicurezza e comportamento in caso di guasto.
+- `05-configurazione.md`: contenuto di `config.toml`.
+- `06-diagnosi.md`: registro, stato di salute, avvisi tecnici.
+- `07-test.md`: livelli di test, scenari e taratura delle soglie.
 
 ## Note tecniche
 
