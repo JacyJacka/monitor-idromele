@@ -6,7 +6,8 @@ Stato: ✅ chiusa
 
 - Tutta la configurazione sta in un solo file, `config.toml`, sul Raspberry Pi e **mai nel repository**: contiene i token.
 - Nel repository c'è `config.esempio.toml`, con gli stessi campi e nessun dato sensibile. Per iniziare lo si copia in `config.toml` e si compilano i valori `DA_COMPILARE`.
-- Il file si legge all'avvio: dopo una modifica vanno riavviati i servizi.
+- Il file sta nella cartella `/config`, montata nei container in sola lettura.
+- Si legge all'avvio: dopo una modifica vanno riavviati i servizi. Unica impostazione modificabile senza riavviare è il livello del registro, con il comando `/registro` (vedi `06-diagnosi.md`).
 - Lettura e controllo stanno nella libreria `comune`, uguali per tutti i servizi.
 - **Se un valore è sbagliato, il servizio non parte** e indica quale campo correggere. Un campo sconosciuto è un errore, così un nome scritto male non viene ignorato in silenzio.
 - I campi con un valore predefinito si possono omettere.
@@ -16,7 +17,17 @@ Stato: ✅ chiusa
 ```toml
 [generale]
 fuso_orario = "Europe/Rome"
-livello_registro = "INFO"
+
+[registro]
+cartella = "/registri"
+livello = "INFO"              # ERRORE, AVVISO, INFO, DEBUG, TRACCIA
+durata_cambio_ore = 1         # durata predefinita di un cambio fatto dal bot
+dimensione_file_mb = 10
+file_da_conservare = 3
+
+# Facoltativo: livello diverso per un singolo servizio
+# [registro.livelli]
+# analizzatore = "DEBUG"
 
 [database]
 percorso = "/dati/idromele.db"
@@ -92,7 +103,8 @@ da_conservare = 30
 
 | Sezione | A cosa serve | Chi la usa |
 |---------|--------------|------------|
-| `generale` | Fuso orario per l'utente, dettaglio del registro | tutti |
+| `generale` | Fuso orario per l'utente | tutti |
+| `registro` | Cartella, dimensione e livello di dettaglio dei file `.log` e `.trc` | tutti |
 | `database` | Posizione del database e del file che identifica la penna USB | tutti i servizi che usano il database |
 | `mqtt` | Dove si trova il broker | tutti, tranne il simulatore |
 | `ricevitore` | Porta su cui arrivano le letture | ricevitore |
@@ -112,4 +124,4 @@ da_conservare = 30
 - **Valori `DA_COMPILARE`**: il ricevitore non parte senza il token dello strumento. Il notificatore non parte senza bot e chat, a meno che sia in modalità di prova.
 - **Finestra di analisi**: `variazione_massima` è riferita a `finestra_giorni`. Cambiando la seconda va adeguata anche la prima (3,5 giorni ↔ 0,0005).
 
-La dimensione del registro degli eventi non sta qui ma in `docker-compose.yml`, perché la gestisce Docker (vedi `06-diagnosi.md`).
+Il livello scelto con `/registro` non modifica `config.toml`: alla scadenza torna valido quello scritto nel file.

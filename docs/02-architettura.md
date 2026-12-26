@@ -119,7 +119,7 @@ Gli altri servizi non cambiano.
 ### notificatore
 - È l'**unico servizio che parla con Telegram**: un bot può ricevere i messaggi in un solo programma alla volta.
 - È iscritto a `idromele/avvisi`: formatta i messaggi e li invia; a fine fermentazione disegna il grafico (matplotlib) e lo invia con il messaggio, ripiegando sul solo testo se il disegno fallisce.
-- Riceve i comandi dell'utente dal bot e li ripubblica su `idromele/comandi`, senza interpretarli. Unica eccezione è `/diagnosi`, a cui risponde da solo.
+- Riceve i comandi dell'utente dal bot e li ripubblica su `idromele/comandi`, senza interpretarli. Le uniche eccezioni sono `/diagnosi` e `/registro`, che gestisce da solo.
 - Controlla lo stato degli altri servizi e segnala quelli fermi (vedi `06-diagnosi.md`).
 - Accetta comandi **solo dalla chat autorizzata**, configurata in `config.toml`.
 - Ha una modalità di prova che stampa i messaggi invece di inviarli.
@@ -153,8 +153,9 @@ Gli altri servizi non cambiano.
 | `idromele/avvisi` | analizzatore, gestore cotte, manutenzione | notificatore | Un avviso o una conferma in formato JSON |
 | `idromele/comandi` | notificatore (in futuro anche dashboard) | gestore cotte | Un comando dell'utente in formato JSON |
 | `idromele/stato/<servizio>` | ogni servizio, tranne il simulatore | notificatore | Lo stato di salute del servizio, ogni minuto |
+| `idromele/registro/<servizio>` | notificatore | il servizio indicato, tranne il simulatore | Il livello di dettaglio del registro, con la scadenza |
 
-I formati dei messaggi sono definiti in `03-fase1-formato-dati.md`, quello dello stato in `06-diagnosi.md`.
+I formati dei messaggi sono definiti in `03-fase1-formato-dati.md`, quelli dello stato e del registro in `06-diagnosi.md`.
 
 ## Struttura del repository (proposta)
 
@@ -180,8 +181,19 @@ monitor-idromele/
 
 | Disco | Contenuto |
 |-------|-----------|
-| Scheda SD | Sistema operativo, Docker e copie di sicurezza del database |
+| Scheda SD | Sistema operativo, Docker, configurazione, registri e copie di sicurezza del database |
 | Penna USB | Database in uso |
+
+I container vedono queste cartelle, montate dal Raspberry Pi:
+
+| Cartella | Contenuto | Disco |
+|----------|-----------|-------|
+| `/config` | `config.toml`, in sola lettura | Scheda SD |
+| `/dati` | Database | Penna USB |
+| `/registri` | File `.log` e `.trc` di ogni servizio | Scheda SD |
+| `/copie` | Copie di sicurezza | Scheda SD |
+
+Ogni container monta solo quelle che gli servono.
 
 - **Perché due dischi**: schede SD e penne USB si possono rovinare entrambe. Con il database su una e la copia sull'altra, un guasto non fa perdere lo storico delle cotte.
 - **Copia di sicurezza**: automatica, fatta dal servizio `manutenzione`, una volta al giorno, conservando le ultime 30 (valori configurabili). Si fa con la funzione di backup di SQLite e non copiando il file, che potrebbe essere in fase di scrittura.
@@ -201,7 +213,7 @@ I dettagli si definiscono nella fase 8.
 
 ## Note tecniche
 
-- Il database SQLite è condiviso tra i container tramite un volume Docker; si usa la modalità WAL, così i servizi possono leggere mentre un altro scrive. Ogni servizio scrive solo nelle proprie tabelle.
+- Il database SQLite è condiviso tra i container tramite la cartella montata `/dati`; si usa la modalità WAL, così i servizi possono leggere mentre un altro scrive. Ogni servizio scrive solo nelle proprie tabelle.
 - Il token del bot Telegram vive solo nel file di configurazione locale (`config.toml`), escluso da git.
 
 ## Ruoli di Docker Compose e uv

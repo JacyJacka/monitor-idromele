@@ -16,6 +16,7 @@ Questo documento raccoglie le scelte che valgono per tutti i servizi. La configu
 | Grafico | matplotlib | notificatore |
 | Database | `sqlite3`, già incluso in Python | tutti i servizi che usano il database |
 | File TOML | `tomllib`, già incluso in Python | `comune` |
+| Registro degli eventi | `logging`, già incluso in Python, con il livello aggiuntivo `TRACCIA` | `comune` |
 | Test | pytest | sviluppo |
 
 Le versioni esatte sono registrate da uv in `uv.lock`.
@@ -41,7 +42,7 @@ Ogni tabella è scritta da un solo servizio; gli altri possono solo leggerla.
 ## Orari
 
 - Nel database e nei messaggi gli orari sono sempre in **UTC** (es. `2027-07-20T07:15:00Z`), così il cambio dell'ora legale non crea buchi o doppioni.
-- L'**ora italiana** si usa solo per mostrare un orario all'utente e per le regole legate all'ora del giorno (fascia 8:00-22:00, messaggio giornaliero, copia di sicurezza).
+- L'**ora italiana** si usa solo per mostrare un orario all'utente e per le regole legate all'ora del giorno (fascia 8:00-22:00, messaggio giornaliero, copia di sicurezza), e nei file del registro.
 
 ## Messaggi doppi
 
@@ -67,6 +68,7 @@ Principio: **le letture vengono prima di tutto**. Un guasto a valle non deve mai
 | Raspberry spento | Tutto fermo. Al riavvio i servizi ripartono da soli | Manca il messaggio "tutto ok"; `buco_letture` al ritorno |
 | Penna USB assente | I servizi che usano il database si fermano, senza crearne uno vuoto altrove: riconoscono la penna da un file segnaposto | `servizio_fermo`, con il motivo |
 | Orologio non sincronizzato dopo un riavvio | Le letture si salvano, ma marcate non valide: il loro orario non è affidabile | Registro degli eventi e `/diagnosi` |
+| File del registro non scrivibile | Il servizio continua a lavorare e segnala l'errore sull'output standard | Output del container |
 | Grafico non riuscito | Il messaggio parte come solo testo | Registro degli eventi |
 
 **Eccezione per il notificatore**: funziona anche senza penna USB, tenendo la coda in memoria. Se si fermasse anche lui, nessuno potrebbe avvisare del problema.

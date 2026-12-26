@@ -66,6 +66,12 @@ Stato: ✅ chiuso l'elenco; i test si scrivono insieme al codice di ogni fase
 | Copia di sicurezza fallita | `copia_non_riuscita` |
 | Ripristino da una copia | Il sistema riparte con i dati della copia |
 | Disco quasi pieno | `spazio_quasi_esaurito` |
+| Cambio del livello con `/registro` | Effetto immediato senza riavvio, solo sul servizio indicato; alla scadenza torna il livello di `config.toml` |
+| Riavvio durante un cambio di livello | Il livello resta valido fino alla scadenza |
+| Livello `INFO` | Nessuna scrittura nel `.trc` |
+| Livello `TRACCIA` | Nessun token o password nei file |
+| Registro pieno | Si apre un nuovo file e si elimina il più vecchio |
+| Cartella dei registri non scrivibile | Il servizio continua a lavorare |
 | `config.toml` errato | Il servizio non parte e indica il campo sbagliato |
 | Messaggio giornaliero e `/diagnosi` | Contenuto corretto; il messaggio non parte senza cotte attive |
 

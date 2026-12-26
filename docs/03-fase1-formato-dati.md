@@ -170,7 +170,7 @@ Gli avvisi si pubblicano con **QoS 1** ("almeno una volta"), così non vanno per
 
 ## 4. Comando
 
-Il notificatore riceve i messaggi dell'utente dal bot e li ripubblica su `idromele/comandi`, senza interpretarli. Il gestore cotte li interpreta. Unica eccezione è `/diagnosi`, a cui risponde direttamente il notificatore (vedi `06-diagnosi.md`).
+Il notificatore riceve i messaggi dell'utente dal bot e li ripubblica su `idromele/comandi`, senza interpretarli. Il gestore cotte li interpreta. Le uniche eccezioni sono `/diagnosi` e `/registro`, gestiti direttamente dal notificatore (vedi `06-diagnosi.md`).
 
 ```json
 {
@@ -194,6 +194,7 @@ Comandi previsti (proposta, da dettagliare nella fase del gestore cotte):
 | `/scollega <strumento>` | Scollega uno strumento dalla sua cotta |
 | `/riferimento <strumento>` | Lo rende il riferimento per la gravità della cotta a cui è collegato |
 | `/diagnosi` | Stato dei servizi, letture recenti, copie di sicurezza e spazio libero |
+| `/registro` | Mostra o cambia il livello di dettaglio dei registri, oppure li invia come file (varianti in `06-diagnosi.md`) |
 
 - **Nome della cotta** in `/modifica` e `/fine`: facoltativo se c'è una sola cotta attiva. Altrimenti il gestore cotte risponde con `comando_non_valido` e l'elenco delle cotte tra cui scegliere, senza modificare nulla.
 - **Strumento**: si può indicare con l'identificativo (`ispindel-2E6753`) oppure con il `nome` (`fermentatore1`), se è unico.

@@ -6,17 +6,72 @@ Come accorgersi che qualcosa non va nel sistema, e come trovare la causa. Il com
 
 ## Registro degli eventi
 
-- Ogni servizio annota avvio e arresto, errori, messaggi scartati e decisioni prese (es. "avviso non inviato: già mandato 2 ore fa").
-- Ogni riga contiene orario, servizio, livello e messaggio.
-- Docker conserva circa **30 MB per servizio** (3 file da 10 MB), poi sovrascrive i più vecchi.
-- **Mai token o password** nel registro.
+Ogni servizio scrive su **file di testo**, nella cartella `/registri` montata dal Raspberry Pi: si leggono con qualsiasi editor, senza passare da Docker.
 
-| Livello | Quando si usa |
-|---------|---------------|
-| `ERROR` | Qualcosa non ha funzionato e serve attenzione |
-| `WARNING` | Anomalia gestita: lettura non valida, messaggio scartato, nuovo tentativo |
-| `INFO` | Funzionamento normale: avvii, avvisi inviati, comandi eseguiti |
-| `DEBUG` | Dettagli per lo sviluppo, normalmente spento |
+| File | Cosa contiene | Quando si scrive |
+|------|---------------|------------------|
+| `<servizio>.log` | Errori, avvisi e funzionamento normale | Sempre |
+| `<servizio>.trc` | Il dettaglio dei livelli `DEBUG` e `TRACCIA` | Solo quando si alza il livello |
+
+Così il `.log` resta corto e una traccia lunga non cancella gli eventi importanti.
+
+- **Dimensione**: ogni file arriva a 10 MB, poi se ne apre uno nuovo. Si conservano 3 file `.log` e 3 `.trc` per servizio, quindi al massimo 60 MB ciascuno.
+- **Posizione**: sulla scheda SD. Se si rompe la penna USB, i registri servono proprio a capire cosa è successo.
+- **Orario**: ora italiana, più comoda da leggere. Nei giorni del cambio dell'ora ogni riga riporta anche il fuso.
+- **Mai token o password**, a nessun livello.
+- **Output standard**: solo gli errori di avvio e quelli che impediscono di scrivere sui file. Un servizio che non riesce a scrivere il registro continua comunque a lavorare.
+
+Esempio di `analizzatore.log`:
+
+```text
+2027-07-20 09:15:02  INFO    Controllo di fragola-2027: gravità 1,0021
+2027-07-20 09:15:02  INFO    Avviso inviato: fermentazione_finita
+2027-07-20 09:30:01  AVVISO  Broker non raggiungibile, nuovo tentativo tra 30 secondi
+```
+
+Lo stesso controllo in `analizzatore.trc`:
+
+```text
+2027-07-20 09:15:01  TRACCIA Lette 336 letture di ispindel-2E6753, 2 non valide
+2027-07-20 09:15:02  DEBUG   Pendenza 0,0002 in 7 giorni, intervallo da -0,0004 a 0,0008
+2027-07-20 09:15:02  DEBUG   Soglia ±0,001 rispettata, controllo 2 di 2 superato
+```
+
+### Livelli di dettaglio
+
+Ogni livello comprende i precedenti. Si sceglie **per singolo servizio**.
+
+| Livello | Cosa si vede in più | File |
+|---------|---------------------|------|
+| `ERRORE` | Ciò che non ha funzionato | `.log` |
+| `AVVISO` | Anomalie gestite: lettura non valida, messaggio scartato, nuovo tentativo | `.log` |
+| `INFO` (predefinito) | Funzionamento normale: avvii, controlli, avvisi inviati, comandi eseguiti | `.log` |
+| `DEBUG` | Il perché delle decisioni: valori calcolati, soglie, condizioni superate o no | `.trc` |
+| `TRACCIA` | Ogni messaggio ricevuto e inviato, ogni accesso al database | `.trc` |
+
+### Cambiare il livello senza riavviare
+
+Il livello di partenza sta in `config.toml` (sezione `registro`). Durante il funzionamento si cambia dal bot:
+
+| Comando | Effetto |
+|---------|---------|
+| `/registro` | Mostra il livello di ogni servizio e l'eventuale scadenza |
+| `/registro <servizio> <livello> [durata]` | Cambia il livello, es. `/registro analizzatore debug 2h` |
+| `/registro tutti <livello> [durata]` | Cambia il livello di tutti i servizi |
+| `/registro <servizio> file` | Invia su Telegram il `.log` più recente, e il `.trc` se esiste |
+
+- Il cambio **scade da solo**, dopo 1 ora se la durata non è indicata, e si torna al livello di `config.toml`. Così una `TRACCIA` dimenticata non consuma la scheda SD.
+- Il comando lo gestisce il **notificatore**, che pubblica il nuovo livello e la scadenza su `idromele/registro/<servizio>`. Il broker conserva l'ultimo valore, quindi il cambio resta valido anche se il servizio si riavvia prima della scadenza.
+- **Se MQTT è fermo** il cambio da bot vale solo per il notificatore. Per gli altri servizi si modifica `config.toml` e si riavvia.
+- Il simulatore non usa MQTT: il suo livello si cambia solo da `config.toml`.
+
+```json
+{
+  "id": "telegram-184502",
+  "livello": "DEBUG",
+  "scadenza": "2027-07-20T09:15:00Z"
+}
+```
 
 ## Stato di salute
 
@@ -61,7 +116,7 @@ Quelli del notificatore non passano da MQTT, che potrebbe essere proprio la part
 
 Mostra lo stesso riepilogo su richiesta, con lo stato di ogni servizio e le ultime letture non valide.
 
-Risponde direttamente il **notificatore**, così funziona anche se gli altri servizi sono fermi. È l'unico comando che interpreta: tutti gli altri li passa al gestore cotte.
+Risponde direttamente il **notificatore**, così funziona anche se gli altri servizi sono fermi. È l'unico comando che interpreta insieme a `/registro`: tutti gli altri li passa al gestore cotte.
 
 ## Problemi comuni
 
@@ -72,8 +127,9 @@ Risponde direttamente il **notificatore**, così funziona anche se gli altri ser
 | `strumento_muto` da tutti gli strumenti insieme | Router o ricevitore fermo | `/diagnosi`, poi riavviare il router |
 | `cotta_non_registrata` a cotta finita | L'iSpindel è ancora acceso dopo `/fine` | Spegnerlo |
 | Letture non valide ripetute | Calibrazione errata, strumento fuori dal mosto o orologio non sincronizzato | Guardare il motivo in `/diagnosi` |
-| Nessuna lettura da uno strumento nuovo | Token o indirizzo sbagliato nello strumento | Cercare i messaggi scartati nel registro del ricevitore |
+| Nessuna lettura da uno strumento nuovo | Token o indirizzo sbagliato nello strumento | Cercare i messaggi scartati in `ricevitore.log` |
 | Tutti i servizi fermi, il bot risponde | Penna USB scollegata o rovinata | Ricollegarla. Se è rovinata, ripristinare l'ultima copia dalla scheda SD |
-| Un servizio non parte dopo una modifica | Errore in `config.toml` | Leggere nel registro quale campo correggere |
+| Un servizio non parte dopo una modifica | Errore in `config.toml` | Leggere in `<servizio>.log` quale campo correggere |
+| Un avviso atteso non è arrivato | Condizione non soddisfatta o avviso già inviato | `/registro analizzatore debug`, attendere il controllo successivo e leggere `analizzatore.trc` |
 
-I comandi per consultare il registro e la procedura di ripristino si scrivono nella fase 8.
+La procedura di ripristino si scrive nella fase 8. Lì si decide anche se condividere in rete la cartella dei registri, per aprirli direttamente dal PC.
