@@ -37,6 +37,16 @@ Lo stesso controllo in `analizzatore.trc`:
 2027-07-20 09:15:02  DEBUG   Soglia ±0,001 rispettata, controllo 2 di 2 superato
 ```
 
+### Aprire i registri dal PC
+
+La cartella `/registri` è **condivisa in rete**: da Windows si apre in Esplora file come `\\<raspberry>\registri`, e i file si leggono con un normale editor di testo.
+
+- **Sola lettura**: dal PC non si può modificare o cancellare nulla.
+- **Protetta da utente e password**, scelti durante l'installazione.
+- **Solo la cartella dei registri**: configurazione, database e copie non sono condivisi, perché contengono i token e lo storico.
+- **Solo dalla rete di casa**: da fuori non è raggiungibile, e la condivisione non va mai aperta verso internet. Da fuori casa resta `/registro <servizio> file`; se servisse la cartella, la strada giusta è una VPN.
+- La condivisione usa Samba e si imposta nella fase 8.
+
 ### Livelli di dettaglio
 
 Ogni livello comprende i precedenti. Si sceglie **per singolo servizio**.
@@ -108,13 +118,27 @@ Quelli del notificatore non passano da MQTT, che potrebbe essere proprio la part
 ## Messaggio giornaliero "tutto ok"
 
 - Parte ogni giorno alle **9:00**, solo se c'è almeno una cotta attiva. Orario modificabile, si può disattivare.
-- Contiene, per ogni strumento collegato, le letture delle ultime 24 ore (ricevute e attese) e la batteria; poi l'ultima copia di sicurezza e lo spazio libero.
+- È **stringato**: una riga per cotta, con la gravità di 24 ore fa, quella attuale e la differenza, più una riga sul sistema. Le singole letture non compaiono mai.
+- I due valori sono mediane orarie dello strumento di riferimento, così un rimescolamento non li falsa. Se la cotta ha meno di 24 ore, si parte dalla prima lettura.
+- Batteria e letture mancanti compaiono solo se c'è un problema.
 - Se c'è un problema aperto, il messaggio lo elenca al posto di "tutto ok".
 - **Se non arriva, qualcosa è fermo.** Con il Raspberry spento nessuno può mandare un avviso: è il silenzio a segnalarlo.
 
+Esempio con tre cotte:
+
+```text
+✅ Tutto ok, 20 luglio, ultime 24 ore
+
+fragola-2027     1,0450 → 1,0380   (-0,0070)
+acacia-2027      1,0120 → 1,0105   (-0,0015)
+castagno-2027    1,0021 → 1,0021   ( 0,0000)
+
+Sistema: servizi attivi, copia delle 3:00 riuscita
+```
+
 ## Comando `/diagnosi`
 
-Mostra lo stesso riepilogo su richiesta, con lo stato di ogni servizio e le ultime letture non valide.
+Mostra lo stesso riepilogo su richiesta, ma più completo: stato di ogni servizio, batteria e letture ricevute per ogni strumento, spazio libero, ultima copia e ultime letture non valide.
 
 Risponde direttamente il **notificatore**, così funziona anche se gli altri servizi sono fermi. È l'unico comando che interpreta insieme a `/registro`: tutti gli altri li passa al gestore cotte.
 
@@ -132,4 +156,4 @@ Risponde direttamente il **notificatore**, così funziona anche se gli altri ser
 | Un servizio non parte dopo una modifica | Errore in `config.toml` | Leggere in `<servizio>.log` quale campo correggere |
 | Un avviso atteso non è arrivato | Condizione non soddisfatta o avviso già inviato | `/registro analizzatore debug`, attendere il controllo successivo e leggere `analizzatore.trc` |
 
-La procedura di ripristino si scrive nella fase 8. Lì si decide anche se condividere in rete la cartella dei registri, per aprirli direttamente dal PC.
+La procedura di ripristino si scrive nella fase 8.

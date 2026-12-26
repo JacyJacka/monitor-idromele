@@ -53,6 +53,7 @@ MQTT con QoS 1 garantisce che un messaggio arrivi, ma può consegnarlo due volte
 - Il ricevitore accetta solo i messaggi con il `token` configurato per quel tipo di strumento; gli altri si scartano e si annotano nel registro. Da verificare con l'iSpindel reale.
 - Il bot accetta comandi solo dalla chat autorizzata.
 - Nessuna porta è aperta verso internet: è il notificatore a contattare Telegram. Il ricevitore è raggiungibile solo dalla rete di casa, il broker solo dagli altri container.
+- La cartella dei registri è condivisa solo nella rete di casa, in sola lettura e con password (vedi `06-diagnosi.md`).
 - Token e password vivono solo in `config.toml` e non compaiono mai nel registro né nel campo `originale`.
 
 ## Comportamento in caso di guasto

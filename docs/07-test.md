@@ -73,7 +73,8 @@ Stato: ✅ chiuso l'elenco; i test si scrivono insieme al codice di ogni fase
 | Registro pieno | Si apre un nuovo file e si elimina il più vecchio |
 | Cartella dei registri non scrivibile | Il servizio continua a lavorare |
 | `config.toml` errato | Il servizio non parte e indica il campo sbagliato |
-| Messaggio giornaliero e `/diagnosi` | Contenuto corretto; il messaggio non parte senza cotte attive |
+| Messaggio giornaliero e `/diagnosi` | Una riga per cotta con primo valore, ultimo e differenza; il messaggio non parte senza cotte attive |
+| Cartella dei registri aperta dal PC (fase 8) | I file si leggono ma non si modificano; le altre cartelle non sono visibili |
 
 ## Taratura delle soglie
 

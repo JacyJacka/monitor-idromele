@@ -193,7 +193,7 @@ I container vedono queste cartelle, montate dal Raspberry Pi:
 | `/registri` | File `.log` e `.trc` di ogni servizio | Scheda SD |
 | `/copie` | Copie di sicurezza | Scheda SD |
 
-Ogni container monta solo quelle che gli servono.
+Ogni container monta solo quelle che gli servono. `/registri` è anche condivisa nella rete di casa, in sola lettura, per aprire i file dal PC.
 
 - **Perché due dischi**: schede SD e penne USB si possono rovinare entrambe. Con il database su una e la copia sull'altra, un guasto non fa perdere lo storico delle cotte.
 - **Copia di sicurezza**: automatica, fatta dal servizio `manutenzione`, una volta al giorno, conservando le ultime 30 (valori configurabili). Si fa con la funzione di backup di SQLite e non copiando il file, che potrebbe essere in fase di scrittura.

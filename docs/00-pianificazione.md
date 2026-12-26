@@ -36,7 +36,7 @@ Il progetto è anche un esercizio pratico per imparare a usare agenti e skill ne
 | 5 | Notificatore Telegram | Bot bidirezionale: messaggi, grafico di fine fermentazione, ricezione dei comandi, controllo dei servizi, `/diagnosi` e `/registro`; modalità di prova senza invio | ⬜ |
 | 6 | Gestore cotte | Avvio, modifica e chiusura delle cotte e collegamento degli strumenti tramite i comandi del bot | ⬜ |
 | 7 | Test della catena completa | I test dei singoli servizi si scrivono in ogni fase; qui si provano tutti insieme. Ogni scenario produce l'avviso giusto, nessun falso allarme. Compresi: due cotte insieme, due densimetri nella stessa cotta, strumento spostato, strumento senza temperatura o batteria, messaggio anomalo senza gravità | ⬜ |
-| 8 | Installazione su Raspberry Pi | Docker Compose con broker e servizi, avvio automatico, database su penna USB, servizio `manutenzione` per la copia di sicurezza giornaliera | ⬜ |
+| 8 | Installazione su Raspberry Pi | Docker Compose con broker e servizi, avvio automatico, database su penna USB, servizio `manutenzione` per la copia di sicurezza giornaliera, cartella dei registri condivisa in rete | ⬜ |
 | 9 | Arrivo dell'hardware | Costruzione e calibrazione dell'iSpindel, collegamento al posto del simulatore | ⬜ |
 | — | Extra | Pagina con il grafico della fermentazione; inserimento manuale delle misure in secondaria | ⬜ |
 
