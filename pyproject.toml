@@ -32,3 +32,6 @@ testpaths = ["comune/tests"]
 [tool.ruff]
 line-length = 100
 extend-exclude = [".claude"]  # strumenti di Claude Code, non codice del progetto
+
+[tool.ruff.lint.isort]
+known-first-party = ["comune"]

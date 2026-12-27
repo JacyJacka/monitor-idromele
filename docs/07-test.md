@@ -108,6 +108,7 @@ Si fa con il simulatore, ripetendo ogni scenario di fermentazione **100 volte** 
 | Partenza | Calo di 0,003 | Valore definitivo e calcolo del valore iniziale |
 | Fermentazione vigorosa | Nessuno | Velocità di calo |
 | Finestra di analisi | 7 giorni | 7 giorni o 3,5 |
+| Periodo delle mediane | 1 ora | 1 ora o più: con una lettura ogni 30 minuti l'ora contiene solo due valori e non elimina i picchi |
 | Dati minimi nella finestra | Nessuno | Quante ore di dati servono per dichiarare la fine, se ci sono buchi |
 
 Il simulatore va reso realistico anche nel rumore. Finché non c'è l'iSpindel vero le soglie restano **provvisorie**: si ricontrollano nella fase 9 con i dati reali.
