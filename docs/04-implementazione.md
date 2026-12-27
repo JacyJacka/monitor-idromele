@@ -19,10 +19,28 @@ Questo documento raccoglie le scelte che valgono per tutti i servizi. La configu
 | File TOML | `tomllib`, già incluso in Python | `comune` |
 | Registro degli eventi | `logging`, già incluso in Python, con il livello aggiuntivo `TRACCIA` | `comune` |
 | Test | pytest | sviluppo |
+| Controllo e stile del codice | ruff | sviluppo |
 
 Le versioni esatte sono registrate da uv in `uv.lock`.
 
 **Calcoli condivisi**: mediane orarie dello strumento di riferimento e gradazione alcolica stanno in `comune`. Li usano analizzatore, notificatore e dashboard, così lo stesso dato non può risultare diverso da una parte all'altra.
+
+## Workspace
+
+Il repository è un unico **workspace uv**: un solo ambiente e un solo `uv.lock` per la libreria `comune` e per tutti i servizi.
+
+- Il `pyproject.toml` principale elenca i pacchetti e contiene le impostazioni di pytest e ruff. Non è un programma.
+- Ogni pacchetto ha il suo `pyproject.toml`, il codice in `src/` e i test in `tests/`. Con `src/` i test provano il pacchetto installato, come accadrà nei container.
+- I file di test hanno un **nome unico** in tutto il progetto (es. `test_ricevitore_validazione.py`), altrimenti pytest li confonde.
+- I servizi si aggiungono all'elenco, ognuno nella sua fase.
+- pytest e ruff servono solo in sviluppo: non vanno installati sul Raspberry Pi.
+
+| Comando | Cosa fa |
+|---------|---------|
+| `uv sync` | Installa Python e librerie nell'ambiente del progetto |
+| `uv run pytest` | Lancia i test |
+| `uv run ruff check` | Cerca errori comuni nel codice |
+| `uv run ruff format` | Uniforma lo stile del codice |
 
 ## Tabelle del database
 

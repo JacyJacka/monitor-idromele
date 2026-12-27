@@ -1,0 +1,10 @@
+[project]
+name = "comune"
+version = "0.1.0"
+description = "Libreria condivisa dai servizi del monitor idromele"
+requires-python = "==3.13.*"
+dependencies = []
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15"]
+build-backend = "uv_build"
