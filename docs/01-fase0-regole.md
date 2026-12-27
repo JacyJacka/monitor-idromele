@@ -75,5 +75,6 @@ Tutte le soglie sono modificabili da configurazione, anche per singola cotta; qu
 - **Soglia batteria**: valore di tensione da fissare in base alla batteria dell'iSpindel (fase 1/8).
 - **Strumento che invia solo letture non valide**: oggi non produce avvisi, perché le letture arrivano ma l'analisi le ignora. Decidere se aggiungerne uno (fase 4).
 - **Dati minimi nella finestra**: quante ore di letture servono per dichiarare la fine, se nei 7 giorni ci sono buchi (fase 4, vedi `07-test.md`).
+- **Mediane orarie con due letture all'ora**: con una lettura ogni 30 minuti la mediana di un'ora è la media di due valori, quindi un picco da rimescolamento viene dimezzato e non eliminato. Verificare con il simulatore se basta, anche per il messaggio "tutto ok", o se conviene un periodo più lungo (fase 2/4).
 - **Finestra di analisi**: confrontare con il simulatore 7 giorni e 3,5 giorni (soglia equivalente ±0,0005), per scegliere in base ai dati.
 - **Fermentatore**: da acquistare, preferibilmente in vetro, 10-15 litri, con apertura abbastanza larga per l'iSpindel.

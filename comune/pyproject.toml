@@ -3,7 +3,10 @@ name = "comune"
 version = "0.1.0"
 description = "Libreria condivisa dai servizi del monitor idromele"
 requires-python = "==3.13.*"
-dependencies = []
+dependencies = [
+    "pydantic>=2.14",
+    "tzdata>=2026.1",  # fusi orari: mancano su Windows e nei container ridotti
+]
 
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15"]

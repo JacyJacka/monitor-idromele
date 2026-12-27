@@ -16,6 +16,7 @@ Questo documento raccoglie le scelte che valgono per tutti i servizi. La configu
 | Grafico da inviare su Telegram | matplotlib | notificatore |
 | Grafici interattivi | Plotly, servito dal Raspberry Pi | dashboard |
 | Database | `sqlite3`, già incluso in Python | tutti i servizi che usano il database |
+| Fusi orari | tzdata: l'elenco manca su Windows e nei container ridotti | `comune` |
 | File TOML | `tomllib`, già incluso in Python | `comune` |
 | Registro degli eventi | `logging`, già incluso in Python, con il livello aggiuntivo `TRACCIA` | `comune` |
 | Test | pytest | sviluppo |
@@ -24,6 +25,24 @@ Questo documento raccoglie le scelte che valgono per tutti i servizi. La configu
 Le versioni esatte sono registrate da uv in `uv.lock`.
 
 **Calcoli condivisi**: mediane orarie dello strumento di riferimento e gradazione alcolica stanno in `comune`. Li usano analizzatore, notificatore e dashboard, così lo stesso dato non può risultare diverso da una parte all'altra.
+
+## Libreria `comune`
+
+| Modulo | Contenuto | Stato |
+|--------|-----------|-------|
+| `tempo` | Orari in UTC, conversione nell'ora italiana, orologio simulabile | ✅ |
+| `messaggi` | Base di tutti i messaggi JSON | ✅ |
+| `letture` | Lettura comune, intervalli accettati e validazione | ✅ |
+| `avvisi` | Avvisi, conferme e avvisi tecnici | ✅ |
+| `comandi` | Comandi ricevuti dal bot | ✅ |
+| `stato` | Stato di salute dei servizi e cambio di livello dei registri | ✅ |
+| `argomenti` | Nomi degli argomenti MQTT | ✅ |
+| `calcoli` | Mediane orarie e gradazione alcolica | ✅ |
+| `configurazione` | Lettura e controllo di `config.toml` | ⬜ |
+| `registro` | File `.log` e `.trc` | ⬜ |
+
+- **Campi sconosciuti**: in un messaggio si ignorano, così si può aggiornare un servizio alla volta; nella configurazione sono un errore.
+- **Dati degli avvisi**: per ora è definito solo il contenuto di `fermentazione_finita`. Gli altri si definiscono con il servizio che li produce.
 
 ## Workspace
 
@@ -48,7 +67,7 @@ Ogni tabella è scritta da un solo servizio; gli altri possono solo leggerla.
 
 | Tabella | Chi la scrive | Contenuto |
 |---------|---------------|-----------|
-| `letture` | ricevitore | I campi della lettura comune, più `valida` e `motivo` (perché non è valida) |
+| `letture` | ricevitore | I campi della lettura comune, compresi `valida`, `motivo` e `originale` |
 | `cotte` | gestore cotte | Nome (unico), OG, FG attesa, inizio, fine, nome e descrizione della ricetta (facoltativi) |
 | `collegamenti` | gestore cotte | Strumento, cotta, inizio, fine, riferimento (vedi `02-architettura.md`) |
 | `comandi_eseguiti` | gestore cotte | `id` dei comandi già eseguiti, per ignorare i doppioni |

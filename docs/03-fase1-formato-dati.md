@@ -65,6 +65,8 @@ Il ricevitore trasforma il messaggio di ogni strumento in una **lettura**, ugual
 | `batteria` | no | `3.92` | in volt |
 | `rssi` | no | `-67` | qualità del segnale in dBm |
 | `intervallo` | no | `1800` | intervallo di invio in secondi, utile per tarare l'avviso di strumento muto |
+| `valida` | sì | `true` | `false` se l'analisi deve ignorarla (vedi "Validazione") |
+| `motivo` | no | `temperatura fuori intervallo: 80` | perché non è valida; vuoto se lo è |
 | `originale` | sì | il JSON ricevuto | messaggio così come arrivato, senza il campo `token`; resta solo nel database e non si ripubblica su MQTT |
 
 - **La gravità c'è sempre**: è la misura centrale del progetto. Gli strumenti che non la misurano (es. un semplice termometro) sono fuori dal progetto.
@@ -76,6 +78,8 @@ Il ricevitore trasforma il messaggio di ogni strumento in una **lettura**, ugual
 ### Validazione
 
 Una lettura con valori fuori dagli intervalli accettati viene salvata ma marcata come **non valida**, e l'analisi la ignora. Le letture non valide restano nel database, così si possono studiare in seguito. Un messaggio **senza gravità** è un'anomalia e segue la stessa regola: si salva con `gravita` vuota, marcato come non valido.
+
+`valida` e `motivo` si ripubblicano su MQTT insieme alla lettura, così anche chi la riceve in diretta sa che va ignorata. Gli estremi degli intervalli sono compresi.
 
 Tutti gli intervalli sono **configurabili per tipo di strumento** nel file di configurazione; questi sono i valori predefiniti:
 
@@ -118,7 +122,7 @@ L'analizzatore pubblica su `idromele/avvisi` un JSON con i soli **dati**; il tes
 
 - `id` identifica l'avviso: resta uguale se viene ritentato, così il notificatore ignora i doppioni.
 - Gli orari sono in UTC; il notificatore li mostra nell'ora italiana (vedi `04-implementazione.md`).
-- `strumento` è facoltativo: indica lo strumento a cui si riferisce l'avviso, e manca quando l'avviso riguarda solo la cotta (es. `promemoria_frutta`).
+- `strumento` è facoltativo: indica lo strumento a cui si riferisce l'avviso, ed è vuoto (`null`) quando l'avviso riguarda solo la cotta (es. `promemoria_frutta`).
 - `cotta` è vuota (`null`) quando lo strumento non è collegato a nessuna cotta (`cotta_non_registrata`).
 
 ### Dati aggiuntivi a fine fermentazione
@@ -128,8 +132,10 @@ L'analizzatore pubblica su `idromele/avvisi` un JSON con i soli **dati**; il tes
   ABV = 76,08 × (OG − FG) / (1,775 − OG) × FG / 0,794
 
   La formula standard da birra, ABV ≈ (OG − FG) × 131,25, resta disponibile come alternativa, ma con le OG tipiche dell'idromele tende a sottostimare.
+- **Gradazione durante la fermentazione**: si usa la gravità attuale al posto della FG. Se la gravità è uguale o superiore all'OG, come può capitare all'inizio mentre il miele si scioglie, la gradazione è 0.
 - **Fonte dell'OG** (`fonte_og`): `manuale` se inserita dall'utente all'avvio della cotta (fonte principale), `strumento` se ricavata dalle prime letture dello strumento di riferimento prima del calo (riserva). Il messaggio indica quale è stata usata.
 - **Nota**: con la frutta in primaria, le fragole continuano a cedere zucchero per giorni, quindi l'OG misurata all'inizio è un po' più bassa di quella reale e la gradazione risulta leggermente sottostimata. Nessuna correzione automatica.
+- **Mediane orarie**: ogni valore porta l'orario di inizio dell'ora, in UTC. Le ore senza letture valide non compaiono, così i buchi restano visibili. L'ora in corso è compresa.
 - **Grafico**: l'avviso include la serie delle mediane orarie di tutta la cotta (`serie`), prese in ogni periodo dallo strumento che era il riferimento, e i parametri della retta dell'ultima settimana (`regressione`). Il notificatore disegna il grafico (curva della gravità, retta di regressione evidenziata, linea tratteggiata della FG attesa se presente) e lo invia su Telegram con il messaggio, che riporta anche nome e descrizione della ricetta, se disponibili. Se il disegno fallisce, invia comunque il messaggio di testo.
 
 ### Tipi di avviso
