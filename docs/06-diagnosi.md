@@ -140,7 +140,7 @@ Sistema: servizi attivi, copia delle 3:00 riuscita
 
 Mostra lo stesso riepilogo su richiesta, ma più completo: stato di ogni servizio, batteria e letture ricevute per ogni strumento, spazio libero, ultima copia e ultime letture non valide.
 
-Risponde direttamente il **notificatore**, così funziona anche se gli altri servizi sono fermi. È l'unico comando che interpreta insieme a `/registro`: tutti gli altri li passa al gestore cotte.
+Risponde direttamente il **notificatore**, così funziona anche se gli altri servizi sono fermi. Gestisce da solo anche `/registro` e `/grafico`; tutti gli altri comandi li passa al gestore cotte.
 
 ## Problemi comuni
 
@@ -155,5 +155,7 @@ Risponde direttamente il **notificatore**, così funziona anche se gli altri ser
 | Tutti i servizi fermi, il bot risponde | Penna USB scollegata o rovinata | Ricollegarla. Se è rovinata, ripristinare l'ultima copia dalla scheda SD |
 | Un servizio non parte dopo una modifica | Errore in `config.toml` | Leggere in `<servizio>.log` quale campo correggere |
 | Un avviso atteso non è arrivato | Condizione non soddisfatta o avviso già inviato | `/registro analizzatore debug`, attendere il controllo successivo e leggere `analizzatore.trc` |
+| La dashboard non si apre | PC o telefono fuori dalla rete di casa, indirizzo sbagliato o servizio fermo | Controllare di essere sul Wi-Fi di casa, poi `/diagnosi`. Intanto c'è `/grafico` |
+| La dashboard si apre ma i dati sono vecchi | Aggiornamento su "solo manuale" o strumento che non trasmette | Premere "Aggiorna" e guardare l'ora dell'ultima lettura |
 
 La procedura di ripristino si scrive nella fase 8.

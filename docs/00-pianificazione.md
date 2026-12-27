@@ -33,17 +33,18 @@ Il progetto è anche un esercizio pratico per imparare a usare agenti e skill ne
 | 2 | Simulatore | Fermentazioni realistiche in vari scenari, anche in versione accelerata e con più iSpindel insieme | ⬜ |
 | 3 | Ricevitore e archivio | Server HTTP che riceve i messaggi, li traduce nella lettura comune (solo iSpindel, per ora), li salva (SQLite) e li ripubblica su MQTT | ⬜ |
 | 4 | Analizzatore | Analisi di tutte le cotte attive: mediane orarie, regressione robusta, test di equivalenza, gradazione alcolica, avvisi senza ripetizioni | ⬜ |
-| 5 | Notificatore Telegram | Bot bidirezionale: messaggi, grafico di fine fermentazione, ricezione dei comandi, controllo dei servizi, `/diagnosi` e `/registro`; modalità di prova senza invio | ⬜ |
-| 6 | Gestore cotte | Avvio, modifica e chiusura delle cotte e collegamento degli strumenti tramite i comandi del bot | ⬜ |
+| 4b | Dashboard | Pagina web in sola lettura con i grafici delle cotte, la ricetta e lo stato del sistema (`08-dashboard.md`) | ⬜ |
+| 5 | Notificatore Telegram | Bot bidirezionale: messaggi, grafico di fine fermentazione e su richiesta (`/grafico`), ricezione dei comandi, controllo dei servizi, `/diagnosi` e `/registro`; modalità di prova senza invio | ⬜ |
+| 6 | Gestore cotte | Avvio, modifica e chiusura delle cotte e collegamento di strumenti e ricette tramite i comandi del bot | ⬜ |
 | 7 | Test della catena completa | I test dei singoli servizi si scrivono in ogni fase; qui si provano tutti insieme. Ogni scenario produce l'avviso giusto, nessun falso allarme. Compresi: due cotte insieme, due densimetri nella stessa cotta, strumento spostato, strumento senza temperatura o batteria, messaggio anomalo senza gravità | ⬜ |
 | 8 | Installazione su Raspberry Pi | Docker Compose con broker e servizi, avvio automatico, database su penna USB, servizio `manutenzione` per la copia di sicurezza giornaliera, cartella dei registri condivisa in rete | ⬜ |
 | 9 | Arrivo dell'hardware | Costruzione e calibrazione dell'iSpindel, collegamento al posto del simulatore | ⬜ |
-| — | Extra | Pagina con il grafico della fermentazione; inserimento manuale delle misure in secondaria | ⬜ |
+| — | Extra | Seconda versione della dashboard: gestione delle cotte e inserimento manuale delle misure in secondaria | ⬜ |
 
 ## Prossimi passi
 
 1. Impostare il **workspace uv** (Python 3.13), con lo scheletro vuoto della libreria `comune`. Viene prima della libreria perché `comune` vive dentro il workspace e i suoi test girano con uv.
-2. **Libreria `comune`**: formati di letture (comuni a tutti i tipi di strumento), avvisi e comandi, validazione con intervalli configurabili per tipo di strumento, lettura della configurazione, registro su file `.log` e `.trc`, calcolo della gradazione alcolica. Si parte in modalità plan.
+2. **Libreria `comune`**: formati di letture (comuni a tutti i tipi di strumento), avvisi e comandi, validazione con intervalli configurabili per tipo di strumento, lettura della configurazione, registro su file `.log` e `.trc`, calcolo delle mediane orarie e della gradazione alcolica. Si parte in modalità plan.
 3. **Fase 2, simulatore**.
 
 Si consiglia di proseguire con **Claude Code** (ad esempio in VS Code) aperto nella cartella del progetto: lì può eseguire `git` e `uv`, e l'hook di conferma prima del push è attivo.
@@ -52,7 +53,7 @@ Per riprendere il lavoro in una nuova sessione si usa la skill **`riprendi-proge
 
 ## Riferimenti
 
-- **MeadMonitor** (`Progetti\MeadMonitor`): tentativo precedente dell'utente, scritto a mano, con codice utile (collector, lettore dati con simulatore, dashboard). Resta separato; da consultare in una fase più avanzata.
+- **MeadMonitor** (`Progetti\MeadMonitor`): tentativo precedente dell'utente, scritto a mano, con codice utile (collector, lettore dati con simulatore, schema di una dashboard). Resta separato; da consultare in una fase più avanzata.
 
 ## Dove entrano agenti e skill
 

@@ -44,9 +44,32 @@ Stato: ✅ chiuso l'elenco; i test si scrivono insieme al codice di ogni fase
 | Cotta registrata in ritardo | Si recuperano le letture della serie in corso, non le prove precedenti né quelle di un'altra cotta |
 | Strumento senza temperatura o batteria | Nessun errore, nessun avviso su quelle misure |
 | Batteria sotto soglia | `batteria_scarica` |
-| Comandi del bot | Per ogni comando la conferma prevista: `cotta_avviata`, `cotta_modificata`, `cotta_chiusa`, `stato_cotta`, `strumento_collegato`, `strumento_scollegato`, `riferimento_cambiato`, `elenco_strumenti` |
+| Comandi del bot | Per ogni comando la conferma prevista: `cotta_avviata`, `cotta_modificata`, `cotta_chiusa`, `stato_cotta`, `strumento_collegato`, `strumento_scollegato`, `riferimento_cambiato`, `elenco_strumenti`, `elenco_ricette` |
 | Comando errato o cotta ambigua | `comando_non_valido`, senza modificare nulla |
 | Comando da una chat non autorizzata | Ignorato e annotato nel registro |
+
+## Scenari su ricette, grafici e dashboard
+
+| Scenario | Risultato atteso |
+|----------|------------------|
+| Cotta con ricetta | Nome e descrizione nel bot e nella dashboard |
+| Cotta senza ricetta o con sola descrizione | Grafici e messaggi senza spazi vuoti né errori |
+| Ricetta inesistente | `comando_non_valido` con l'elenco di quelle disponibili |
+| Ricetta modificata dopo l'avvio della cotta | La cotta conserva nome e descrizione originali |
+| File di ricetta senza titolo o senza descrizione | Si usa quello che c'è; senza titolo, il nome del file |
+| `/grafico` con e senza nome | Una cotta, oppure tutte quelle attive |
+| `/grafico` con cotta inesistente o senza cotte attive | Risposta chiara, con l'elenco delle cotte disponibili se ce ne sono |
+| `/grafico` con penna USB assente | Il bot risponde che i dati non sono raggiungibili |
+| Grafico con una sola lettura | Nessun errore |
+| Grafico con buchi o con cambio di strumento | Buco lasciato vuoto, cambio segnalato |
+| Grafico di una cotta conclusa | Disponibile nel bot e nella dashboard |
+| Stessa cotta nel bot e nella dashboard | Stessi numeri |
+| Menù di aggiornamento | Ogni periodo viene rispettato; con "solo manuale" non parte nessun aggiornamento |
+| Pulsante "Aggiorna" | Dati ricaricati subito, zoom conservato |
+| Riapertura della pagina | Ricorda l'ultimo periodo scelto |
+| Dashboard senza internet | Grafici visibili |
+| Dashboard con broker fermo | Grafici visibili, stato dei servizi indicato come non disponibile |
+| Uso della dashboard | Nessuna scrittura nel database |
 
 ## Scenari di guasto
 

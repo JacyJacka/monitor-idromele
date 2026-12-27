@@ -14,4 +14,5 @@ Il progetto è in fase di pianificazione. Il software verrà sviluppato prima co
 - `docs/05-configurazione.md` — contenuto di `config.toml`
 - `docs/06-diagnosi.md` — come capire se qualcosa non va
 - `docs/07-test.md` — test, scenari e taratura delle soglie
+- `docs/08-dashboard.md` — pagina web con i grafici delle cotte
 - `ricette/` — ricette di riferimento

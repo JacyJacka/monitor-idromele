@@ -42,6 +42,10 @@ porta = 1883                       # porta standard di MQTT
 [ricevitore]
 porta = 8080                       # la stessa da impostare nell'iSpindel
 
+[dashboard]
+porta = 8081                       # la pagina si apre su http://<raspberry>:8081
+aggiornamento_iniziale = "5m"      # "5s", "30s", "5m", "15m", "30m", "1h" o "manuale"
+
 [telegram]
 token_bot = "DA_COMPILARE"         # segreto: lo fornisce BotFather
 chat_autorizzata = 0               # da compilare: l'unica chat che il bot ascolta
@@ -59,6 +63,7 @@ formula_abv = "alta_densita"       # gradazione: "alta_densita" o "standard"
 
 [cotte]
 pausa_nuova_serie_ore = 6          # una pausa più lunga separa due serie di letture
+cartella_ricette = "/ricette"      # dove si trovano i file delle ricette
 
 [soglie]
 calo_partenza = 0.003              # calo di gravità che indica la partenza
@@ -125,6 +130,8 @@ da_conservare = 30                 # le più vecchie si eliminano
 | `mqtt.indirizzo` | `broker` | Dove si trova il broker | tutti, tranne il simulatore |
 | `mqtt.porta` | 1883 | Porta del broker | tutti, tranne il simulatore |
 | `ricevitore.porta` | 8080 | Porta su cui arrivano le letture. Se cambia, va cambiata anche negli strumenti | ricevitore |
+| `dashboard.porta` | 8081 | Porta su cui si apre la pagina web | dashboard |
+| `dashboard.aggiornamento_iniziale` | `5m` | Periodo di aggiornamento alla prima apertura. Poi vale la scelta fatta dal menù, ricordata dal browser | dashboard |
 | `telegram.token_bot` | da compilare | Credenziale del bot. **Segreto** | notificatore |
 | `telegram.chat_autorizzata` | da compilare | Unica chat da cui il bot accetta comandi e a cui scrive | notificatore |
 | `telegram.modalita_prova` | `true` | Prova il sistema senza inviare messaggi veri. Va messo `false` per l'uso reale | notificatore |
@@ -140,13 +147,14 @@ da_conservare = 30                 # le più vecchie si eliminano
 | `analisi.controlli_consecutivi` | 2 | Conferme necessarie per "partita" e "finita" | Meno falsi avvisi, piccolo ritardo |
 | `analisi.formula_abv` | `alta_densita` | Formula della gradazione alcolica (vedi `03-fase1-formato-dati.md`) | — |
 | `cotte.pausa_nuova_serie_ore` | 6 | Con `/nuovacotta`, decide da quale lettura far partire la cotta | Pause più lunghe restano nella stessa serie |
+| `cotte.cartella_ricette` | `/ricette` | Cartella da cui si leggono nome e descrizione delle ricette | — |
 | `soglie.calo_partenza` | 0,003 | Calo che indica la partenza (provvisorio) | Partenza segnalata più tardi |
 | `soglie.non_partita_dopo_ore` | 72 | Attesa prima di avvisare che non è partita | Avviso più tardi |
 | `soglie.promemoria_frutta_giorno` | 18 | Giorno del promemoria per togliere la frutta | Promemoria più tardi |
 | `soglie.temperatura_massima` | 25 °C | Temperatura oltre la quale avvisare | Meno avvisi |
 | `soglie_cotta."<nome>".<soglia>` | nessuno | Sostituisce una soglia di `soglie` per una sola cotta | — |
 
-Le usa l'analizzatore, tranne `cotte.pausa_nuova_serie_ore`, che serve al gestore cotte.
+Le usa l'analizzatore, tranne quelle della sezione `cotte`, che servono al gestore cotte. `analisi.formula_abv` vale anche per notificatore e dashboard.
 
 ### Avvisi e strumenti
 
