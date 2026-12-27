@@ -1,0 +1,34 @@
+# Radice del workspace: non è un programma, tiene insieme i pacchetti del progetto.
+
+[project]
+name = "monitor-idromele"
+version = "0.1.0"
+description = "Monitoraggio della fermentazione dell'idromele con un iSpindel"
+readme = "README.md"
+requires-python = "==3.13.*"
+dependencies = ["comune"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2",
+    "ruff>=0.17",
+]
+
+[tool.uv]
+package = false
+
+# Ogni servizio si aggiunge qui nella sua fase.
+[tool.uv.workspace]
+members = ["comune"]
+
+[tool.uv.sources]
+comune = { workspace = true }
+
+[tool.pytest.ini_options]
+testpaths = ["comune/tests"]
+# Non usare --import-mode=importlib: scambia la cartella comune/ per la libreria omonima.
+# Di conseguenza ogni file di test deve avere un nome unico in tutto il progetto.
+
+[tool.ruff]
+line-length = 100
+extend-exclude = [".claude"]  # strumenti di Claude Code, non codice del progetto
