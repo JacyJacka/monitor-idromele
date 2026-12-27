@@ -2,24 +2,27 @@
 
 Stato: ✅ chiusa per le scelte comuni; i dettagli interni di ogni servizio si decidono all'inizio della sua fase
 
-Questo documento raccoglie le scelte che valgono per tutti i servizi. La configurazione è in `05-configurazione.md`, la diagnosi in `06-diagnosi.md`, i test in `07-test.md`.
+Questo documento raccoglie le scelte che valgono per tutti i servizi. La configurazione è in `05-configurazione.md`, la diagnosi in `06-diagnosi.md`, i test in `07-test.md`, la dashboard in `08-dashboard.md`.
 
 ## Librerie
 
 | Uso | Scelta | Dove |
 |-----|--------|------|
-| Ricezione HTTP | FastAPI con Uvicorn | ricevitore |
+| Servizi web | FastAPI con Uvicorn | ricevitore, dashboard |
 | Validazione di messaggi e configurazione | Pydantic | `comune` |
 | MQTT | paho-mqtt | tutti i servizi, tranne il simulatore |
 | Telegram | python-telegram-bot | notificatore |
 | Regressione robusta | SciPy (`theilslopes`, che fornisce anche l'intervallo di confidenza) | analizzatore |
-| Grafico | matplotlib | notificatore |
+| Grafico da inviare su Telegram | matplotlib | notificatore |
+| Grafici interattivi | Plotly, servito dal Raspberry Pi | dashboard |
 | Database | `sqlite3`, già incluso in Python | tutti i servizi che usano il database |
 | File TOML | `tomllib`, già incluso in Python | `comune` |
 | Registro degli eventi | `logging`, già incluso in Python, con il livello aggiuntivo `TRACCIA` | `comune` |
 | Test | pytest | sviluppo |
 
 Le versioni esatte sono registrate da uv in `uv.lock`.
+
+**Calcoli condivisi**: mediane orarie dello strumento di riferimento e gradazione alcolica stanno in `comune`. Li usano analizzatore, notificatore e dashboard, così lo stesso dato non può risultare diverso da una parte all'altra.
 
 ## Tabelle del database
 
@@ -28,14 +31,15 @@ Ogni tabella è scritta da un solo servizio; gli altri possono solo leggerla.
 | Tabella | Chi la scrive | Contenuto |
 |---------|---------------|-----------|
 | `letture` | ricevitore | I campi della lettura comune, più `valida` e `motivo` (perché non è valida) |
-| `cotte` | gestore cotte | Nome (unico), OG, FG attesa, inizio, fine |
+| `cotte` | gestore cotte | Nome (unico), OG, FG attesa, inizio, fine, nome e descrizione della ricetta (facoltativi) |
 | `collegamenti` | gestore cotte | Strumento, cotta, inizio, fine, riferimento (vedi `02-architettura.md`) |
 | `comandi_eseguiti` | gestore cotte | `id` dei comandi già eseguiti, per ignorare i doppioni |
-| `stato_analisi` | analizzatore | Per ogni cotta: valore iniziale, partita o no, finita o no, controlli consecutivi superati |
+| `stato_analisi` | analizzatore | Per ogni cotta: valore iniziale, momento della partenza e della fine (vuoti finché non avvengono), controlli consecutivi superati |
 | `avvisi_inviati` | analizzatore | `id`, tipo, cotta, strumento, istante |
 | `messaggi` | notificatore | `id`, testo, istante, consegnato o no: è la coda verso Telegram e serve anche a ignorare i doppioni |
 
 - `stato_analisi` fa sopravvivere ai riavvii i "due controlli consecutivi".
+- La dashboard non scrive nessuna tabella: apre il database in sola lettura.
 - Le letture si cercano quasi sempre per strumento e periodo: serve un indice su `strumento` e `istante`.
 - I messaggi consegnati si eliminano dopo 30 giorni. Le letture non si eliminano mai.
 
@@ -52,7 +56,8 @@ MQTT con QoS 1 garantisce che un messaggio arrivi, ma può consegnarlo due volte
 
 - Il ricevitore accetta solo i messaggi con il `token` configurato per quel tipo di strumento; gli altri si scartano e si annotano nel registro. Da verificare con l'iSpindel reale.
 - Il bot accetta comandi solo dalla chat autorizzata.
-- Nessuna porta è aperta verso internet: è il notificatore a contattare Telegram. Il ricevitore è raggiungibile solo dalla rete di casa, il broker solo dagli altri container.
+- Nessuna porta è aperta verso internet: è il notificatore a contattare Telegram. Ricevitore e dashboard sono raggiungibili solo dalla rete di casa, il broker solo dagli altri container.
+- La dashboard non ha password perché è in sola lettura; la seconda versione, che potrà modificare i dati, dovrà averla.
 - La cartella dei registri è condivisa solo nella rete di casa, in sola lettura e con password (vedi `06-diagnosi.md`).
 - Token e password vivono solo in `config.toml` e non compaiono mai nel registro né nel campo `originale`.
 
@@ -71,6 +76,7 @@ Principio: **le letture vengono prima di tutto**. Un guasto a valle non deve mai
 | Orologio non sincronizzato dopo un riavvio | Le letture si salvano, ma marcate non valide: il loro orario non è affidabile | Registro degli eventi e `/diagnosi` |
 | File del registro non scrivibile | Il servizio continua a lavorare e segnala l'errore sull'output standard | Output del container |
 | Grafico non riuscito | Il messaggio parte come solo testo | Registro degli eventi |
+| Dashboard ferma | Letture, analisi e avvisi continuano | `servizio_fermo` |
 
 **Eccezione per il notificatore**: funziona anche senza penna USB, tenendo la coda in memoria. Se si fermasse anche lui, nessuno potrebbe avvisare del problema.
 

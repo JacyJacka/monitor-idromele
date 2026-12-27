@@ -51,7 +51,7 @@ Il simulatore invia lo stesso identico formato, allo stesso indirizzo.
 
 ## 2. Lettura (formato interno)
 
-Il ricevitore trasforma il messaggio di ogni strumento in una **lettura**, uguale per tutti i tipi: è il formato usato nel database. Dopo il salvataggio, il ricevitore **ripubblica la lettura** in JSON su `idromele/letture`, così altri servizi (come la futura dashboard) possono riceverla in diretta senza interrogare il database.
+Il ricevitore trasforma il messaggio di ogni strumento in una **lettura**, uguale per tutti i tipi: è il formato usato nel database. Dopo il salvataggio, il ricevitore **ripubblica la lettura** in JSON su `idromele/letture`, così altri servizi possono riceverla in diretta senza interrogare il database.
 
 | Campo | Obbligatorio | Esempio | Note |
 |-------|--------------|---------|------|
@@ -130,7 +130,7 @@ L'analizzatore pubblica su `idromele/avvisi` un JSON con i soli **dati**; il tes
   La formula standard da birra, ABV ≈ (OG − FG) × 131,25, resta disponibile come alternativa, ma con le OG tipiche dell'idromele tende a sottostimare.
 - **Fonte dell'OG** (`fonte_og`): `manuale` se inserita dall'utente all'avvio della cotta (fonte principale), `strumento` se ricavata dalle prime letture dello strumento di riferimento prima del calo (riserva). Il messaggio indica quale è stata usata.
 - **Nota**: con la frutta in primaria, le fragole continuano a cedere zucchero per giorni, quindi l'OG misurata all'inizio è un po' più bassa di quella reale e la gradazione risulta leggermente sottostimata. Nessuna correzione automatica.
-- **Grafico**: l'avviso include la serie delle mediane orarie di tutta la cotta (`serie`), prese in ogni periodo dallo strumento che era il riferimento, e i parametri della retta dell'ultima settimana (`regressione`). Il notificatore disegna il grafico (curva della gravità, retta di regressione evidenziata, linea tratteggiata della FG attesa se presente) e lo invia su Telegram con il messaggio. Se il disegno fallisce, invia comunque il messaggio di testo.
+- **Grafico**: l'avviso include la serie delle mediane orarie di tutta la cotta (`serie`), prese in ogni periodo dallo strumento che era il riferimento, e i parametri della retta dell'ultima settimana (`regressione`). Il notificatore disegna il grafico (curva della gravità, retta di regressione evidenziata, linea tratteggiata della FG attesa se presente) e lo invia su Telegram con il messaggio, che riporta anche nome e descrizione della ricetta, se disponibili. Se il disegno fallisce, invia comunque il messaggio di testo.
 
 ### Tipi di avviso
 
@@ -164,18 +164,19 @@ Il gestore cotte usa lo stesso argomento e lo stesso formato per rispondere ai c
 | `strumento_scollegato` | info |
 | `riferimento_cambiato` | info |
 | `elenco_strumenti` | info |
+| `elenco_ricette` | info |
 | `comando_non_valido` | attenzione |
 
 Gli avvisi si pubblicano con **QoS 1** ("almeno una volta"), così non vanno persi.
 
 ## 4. Comando
 
-Il notificatore riceve i messaggi dell'utente dal bot e li ripubblica su `idromele/comandi`, senza interpretarli. Il gestore cotte li interpreta. Le uniche eccezioni sono `/diagnosi` e `/registro`, gestiti direttamente dal notificatore (vedi `06-diagnosi.md`).
+Il notificatore riceve i messaggi dell'utente dal bot e li ripubblica su `idromele/comandi`, senza interpretarli. Il gestore cotte li interpreta. Le uniche eccezioni sono `/diagnosi` e `/registro` (vedi `06-diagnosi.md`) e `/grafico`, gestiti direttamente dal notificatore.
 
 ```json
 {
   "id": "telegram-184467",
-  "testo": "/nuovacotta fragola-2027 og=1.100 fg=1.004 strumento=fermentatore1",
+  "testo": "/nuovacotta fragola-2027 og=1.100 fg=1.004 strumento=fermentatore1 ricetta=idromele_fragola",
   "istante": "2027-06-26T08:05:00Z",
   "origine": "telegram"
 }
@@ -185,19 +186,42 @@ Comandi previsti (proposta, da dettagliare nella fase del gestore cotte):
 
 | Comando | Effetto |
 |---------|---------|
-| `/nuovacotta <nome> og=<valore> fg=<valore> strumento=<strumento>` | Avvia una cotta e le collega uno strumento; `og` e `fg` facoltativi, `strumento` facoltativo se ce n'è uno solo non collegato |
-| `/modifica [cotta] og=<valore>` | Corregge i dati di una cotta attiva |
+| `/nuovacotta <nome> og=<valore> fg=<valore> strumento=<strumento> ricetta=<ricetta>` | Avvia una cotta e le collega uno strumento; `og`, `fg` e `ricetta` facoltativi, `strumento` facoltativo se ce n'è uno solo non collegato |
+| `/modifica [cotta] og=<valore>` | Corregge i dati di una cotta attiva: `og`, `fg`, `ricetta`, `descrizione` |
 | `/fine [cotta]` | Chiude una cotta attiva, ad esempio dopo il travaso, e scollega i suoi strumenti |
 | `/stato [cotta]` | Gravità attuale, giorni trascorsi, ultima lettura; senza nome riassume tutte le cotte attive |
 | `/strumenti` | Elenca gli strumenti, con ultima lettura e cotta collegata |
 | `/collega <strumento> <cotta>` | Collega uno strumento a una cotta attiva; se era collegato a un'altra, lo sposta |
 | `/scollega <strumento>` | Scollega uno strumento dalla sua cotta |
 | `/riferimento <strumento>` | Lo rende il riferimento per la gravità della cotta a cui è collegato |
+| `/ricette` | Elenca le ricette disponibili |
+| `/grafico [cotta]` | Invia il grafico aggiornato di una cotta, anche conclusa; senza nome, uno per ogni cotta attiva |
 | `/diagnosi` | Stato dei servizi, letture recenti, copie di sicurezza e spazio libero |
 | `/registro` | Mostra o cambia il livello di dettaglio dei registri, oppure li invia come file (varianti in `06-diagnosi.md`) |
 
 - **Nome della cotta** in `/modifica` e `/fine`: facoltativo se c'è una sola cotta attiva. Altrimenti il gestore cotte risponde con `comando_non_valido` e l'elenco delle cotte tra cui scegliere, senza modificare nulla.
 - **Strumento**: si può indicare con l'identificativo (`ispindel-2E6753`) oppure con il `nome` (`fermentatore1`), se è unico.
+
+### Ricetta di una cotta
+
+- Le ricette sono i file della cartella `ricette/`. Si indicano con il nome del file senza estensione: `ricetta=idromele_fragola`.
+- Dal file si ricavano il **nome** (il titolo, cioè la prima riga che inizia con `#`) e la **descrizione** (la prima riga di testo sotto il titolo, al massimo 200 caratteri). Per `idromele_fragola`:
+
+```text
+🍓 Idromele alla Fragola
+Ricetta per ~8,5 litri • Medio-dolce • ~11-13% alc/vol
+```
+
+- Per una cotta senza file di ricetta, o per cambiare il testo, si usa `descrizione="testo libero"`, in `/nuovacotta` o in `/modifica`.
+- Tutto è **facoltativo**: se manca, grafici e messaggi escono senza.
+- Nome e descrizione si **copiano nella cotta** quando la si collega: se la ricetta cambia in seguito, le cotte già fatte conservano quella usata davvero.
+- Se la ricetta indicata non esiste, il gestore cotte risponde con `comando_non_valido` e l'elenco di quelle disponibili, senza modificare nulla.
+
+### Grafico su richiesta
+
+`/grafico` invia l'immagine con, sotto, il nome della cotta, la ricetta e la descrizione se disponibili, la gravità attuale, i giorni trascorsi e la gradazione stimata. I calcoli sono gli stessi della dashboard (vedi `08-dashboard.md`), quindi i numeri coincidono.
+
+Se la cotta indicata non esiste, il bot risponde con l'elenco di quelle disponibili. Se il database non è raggiungibile (es. penna USB assente), lo dice invece di restare in silenzio.
 
 Il notificatore accetta comandi **solo dalla chat Telegram autorizzata**, indicata in `config.toml`: chiunque trovasse il bot non potrebbe gestire le cotte.
 

@@ -106,7 +106,7 @@ Gli altri servizi non cambiano.
 - Trasforma ogni messaggio nella lettura comune, la valida e la salva nel database con strumento, tipo, istante e messaggio originale.
 - È l'unico servizio che scrive le letture nel database.
 - Non conosce le cotte: l'associazione tra letture e cotta si fa in base allo strumento e al periodo in cui era collegato.
-- Dopo il salvataggio, ripubblica la lettura su `idromele/letture`, così altri servizi (come la futura dashboard) possono riceverla in diretta.
+- Dopo il salvataggio, ripubblica la lettura su `idromele/letture`, così altri servizi possono riceverla in diretta.
 
 ### analizzatore
 - Ogni **15 minuti** esamina **tutte le cotte attive**, ognuna separatamente, leggendo dal database le letture dei suoi strumenti.
@@ -119,25 +119,28 @@ Gli altri servizi non cambiano.
 ### notificatore
 - È l'**unico servizio che parla con Telegram**: un bot può ricevere i messaggi in un solo programma alla volta.
 - È iscritto a `idromele/avvisi`: formatta i messaggi e li invia; a fine fermentazione disegna il grafico (matplotlib) e lo invia con il messaggio, ripiegando sul solo testo se il disegno fallisce.
-- Riceve i comandi dell'utente dal bot e li ripubblica su `idromele/comandi`, senza interpretarli. Le uniche eccezioni sono `/diagnosi` e `/registro`, che gestisce da solo.
+- Su richiesta (`/grafico`) disegna l'andamento di una cotta, con la sua ricetta, leggendo i dati dal database.
+- Riceve i comandi dell'utente dal bot e li ripubblica su `idromele/comandi`, senza interpretarli. Le uniche eccezioni sono `/diagnosi`, `/registro` e `/grafico`, che gestisce da solo.
 - Controlla lo stato degli altri servizi e segnala quelli fermi (vedi `06-diagnosi.md`).
 - Accetta comandi **solo dalla chat autorizzata**, configurata in `config.toml`.
 - Ha una modalità di prova che stampa i messaggi invece di inviarli.
 
 ### gestore cotte
-- È iscritto a `idromele/comandi` e gestisce l'avvio, la modifica e la chiusura delle cotte (nome, OG, FG attesa) e i collegamenti con gli strumenti.
+- È iscritto a `idromele/comandi` e gestisce l'avvio, la modifica e la chiusura delle cotte (nome, OG, FG attesa, ricetta) e i collegamenti con gli strumenti.
+- Legge le ricette dalla cartella `/ricette` e ne copia nome e descrizione nella cotta.
 - È l'unico servizio che scrive nel database le cotte e i collegamenti, nelle sue tabelle.
 - Risponde ai comandi pubblicando conferme ed errori su `idromele/avvisi`, così arrivano all'utente tramite il notificatore.
-- In futuro la dashboard potrà gestire le cotte pubblicando gli stessi comandi.
 
 ### manutenzione
 - Ogni giorno fa la copia di sicurezza del database ed elimina quelle troppo vecchie.
 - Controlla lo spazio libero sulla penna USB e sulla scheda SD.
 - Se qualcosa non va, pubblica un avviso tecnico su `idromele/avvisi`.
 
-### dashboard (più avanti)
-- Pagina con il grafico della fermentazione.
-- Punto ideale per inserire e modificare i dati delle cotte, pubblicando gli stessi comandi del bot.
+### dashboard
+- Pagina web con i grafici delle cotte attive e concluse, la loro ricetta e lo stato del sistema (vedi `08-dashboard.md`).
+- È in **sola lettura**: legge il database e lo stato dei servizi, senza modificare nulla.
+- È raggiungibile solo dalla rete di casa.
+- Una seconda versione, più avanti, potrà gestire le cotte pubblicando gli stessi comandi del bot.
 
 ## Gestione degli avvisi
 
@@ -149,10 +152,10 @@ Gli altri servizi non cambiano.
 
 | Argomento | Chi pubblica | Chi legge | Contenuto |
 |-----------|--------------|-----------|-----------|
-| `idromele/letture` | ricevitore | dashboard (futura), chiunque interessato | Una lettura salvata, in formato JSON |
+| `idromele/letture` | ricevitore | per ora nessuno; a disposizione di servizi futuri | Una lettura salvata, in formato JSON |
 | `idromele/avvisi` | analizzatore, gestore cotte, manutenzione | notificatore | Un avviso o una conferma in formato JSON |
-| `idromele/comandi` | notificatore (in futuro anche dashboard) | gestore cotte | Un comando dell'utente in formato JSON |
-| `idromele/stato/<servizio>` | ogni servizio, tranne il simulatore | notificatore | Lo stato di salute del servizio, ogni minuto |
+| `idromele/comandi` | notificatore (più avanti anche la seconda versione della dashboard) | gestore cotte | Un comando dell'utente in formato JSON |
+| `idromele/stato/<servizio>` | ogni servizio, tranne il simulatore | notificatore, dashboard | Lo stato di salute del servizio, ogni minuto |
 | `idromele/registro/<servizio>` | notificatore | il servizio indicato, tranne il simulatore | Il livello di dettaglio del registro, con la scadenza |
 
 I formati dei messaggi sono definiti in `03-fase1-formato-dati.md`, quelli dello stato e del registro in `06-diagnosi.md`.
@@ -166,6 +169,7 @@ monitor-idromele/
 │   ├── simulatore/
 │   ├── ricevitore/
 │   ├── analizzatore/
+│   ├── dashboard/
 │   ├── notificatore/
 │   ├── gestore_cotte/
 │   └── manutenzione/
@@ -181,7 +185,7 @@ monitor-idromele/
 
 | Disco | Contenuto |
 |-------|-----------|
-| Scheda SD | Sistema operativo, Docker, configurazione, registri e copie di sicurezza del database |
+| Scheda SD | Sistema operativo, Docker, configurazione, ricette, registri e copie di sicurezza del database |
 | Penna USB | Database in uso |
 
 I container vedono queste cartelle, montate dal Raspberry Pi:
@@ -189,6 +193,7 @@ I container vedono queste cartelle, montate dal Raspberry Pi:
 | Cartella | Contenuto | Disco |
 |----------|-----------|-------|
 | `/config` | `config.toml`, in sola lettura | Scheda SD |
+| `/ricette` | I file della cartella `ricette/` del repository, in sola lettura | Scheda SD |
 | `/dati` | Database | Penna USB |
 | `/registri` | File `.log` e `.trc` di ogni servizio | Scheda SD |
 | `/copie` | Copie di sicurezza | Scheda SD |
@@ -210,6 +215,7 @@ I dettagli si definiscono nella fase 8.
 - `05-configurazione.md`: contenuto di `config.toml`.
 - `06-diagnosi.md`: registro, stato di salute, avvisi tecnici.
 - `07-test.md`: livelli di test, scenari e taratura delle soglie.
+- `08-dashboard.md`: pagine, grafici e aggiornamento della dashboard.
 
 ## Note tecniche
 
